@@ -34,10 +34,21 @@ Or grab a tarball from the [releases page](https://github.com/timn-sh/barista/re
 
 * Every JDK lives in `~/.jdks/<dist>-<version>`. This is the same folder IntelliJ uses, so JDKs it downloaded show up here too.
 * `~/.jdks/used` is a **symlink** to the active JDK, and a switch swaps it atomically.
-* `barista setup` adds `JAVA_HOME=~/.jdks/used` and `$JAVA_HOME/bin` on `PATH` to `~/.zshrc` / `~/.bashrc` / fish, and to
-  `~/.config/environment.d` so GUI apps see it too. The paths never change, only the symlink does, so a switch takes effect
-  immediately in every open terminal and stays in place after a reboot. Running `setup` again is safe; it updates its
-  marked block instead of appending a second one.
+* `barista setup` points `JAVA_HOME` at `~/.jdks/used` and puts `$JAVA_HOME/bin` on `PATH` for every shell it finds:
+
+  | Shell | File |
+  |---|---|
+  | sh, dash, ksh, login shells | `~/.profile` |
+  | zsh | `$ZDOTDIR/.zshrc` and `$ZDOTDIR/.zshenv` (so scripts see it too) |
+  | bash | `~/.bashrc`, plus `~/.bash_profile` if that doesn't already load one of them |
+  | fish | `~/.config/fish/conf.d/barista.fish` |
+  | nushell (0.101+) | `~/.config/nushell/autoload/barista.nu` |
+  | tcsh / csh | `~/.tcshrc` or `~/.cshrc` |
+  | GUI apps (systemd) | `~/.config/environment.d/50-barista.conf` |
+
+  The paths never change, only the symlink does, so a switch takes effect immediately in every open terminal and stays
+  in place after a reboot. Running `setup` again is safe; it updates its marked block instead of appending a second one.
+  If you install a new shell later, run it once more.
 * Downloads come from the [foojay Disco API](https://api.foojay.io) and are checked against their SHA-256 sums.
   Supported: Temurin, Corretto, Zulu, Liberica, Microsoft, SapMachine, Semeru, GraalVM CE, Oracle OpenJDK.
 

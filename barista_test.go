@@ -218,3 +218,37 @@ func TestWriteBlockIsIdempotent(t *testing.T) {
 		t.Errorf("unexpected rc contents:\n%s", s)
 	}
 }
+
+func TestShellTargetsCoverConfiguredShells(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("BARISTA_HOME", filepath.Join(home, ".jdks"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("ZDOTDIR", filepath.Join(home, "zdot"))
+	t.Setenv("SHELL", "/usr/bin/zsh")
+	for _, d := range []string{".config/nushell", ".config/fish"} {
+		_ = os.MkdirAll(filepath.Join(home, d), 0o755)
+	}
+	_ = os.WriteFile(filepath.Join(home, ".tcshrc"), nil, 0o644)
+
+	paths := map[string]string{}
+	for _, tg := range shellTargets() {
+		paths[tg.Label] = strings.TrimPrefix(tg.Path, home+"/")
+		if !strings.Contains(tg.Content, "used") || !strings.Contains(tg.Content, markEnd) {
+			t.Errorf("%s: unexpected block:\n%s", tg.Label, tg.Content)
+		}
+	}
+	want := map[string]string{
+		"sh / login":    ".profile",
+		"zsh":           "zdot/.zshrc",
+		"zsh (scripts)": "zdot/.zshenv",
+		"fish":          ".config/fish/conf.d/barista.fish",
+		"nushell":       ".config/nushell/autoload/barista.nu",
+		"tcsh / csh":    ".tcshrc",
+	}
+	for label, p := range want {
+		if paths[label] != p {
+			t.Errorf("%s: got %q, want %q", label, paths[label], p)
+		}
+	}
+}
